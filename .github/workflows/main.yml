@@ -89,6 +89,17 @@ jobs:
           sudo apt-get install -y --no-install-recommends $LINUX_DEPS
           sudo apt-get clean
 
+      - name: Add Maven Central for Android Gradle plugins
+        if: matrix.name == 'apk' || matrix.name == 'aab'
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/maven-central.gradle" <<'EOF'
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement.repositories.mavenCentral()
+          }
+          EOF
+
       - name: Build app
         shell: bash
         run: uv run ${{ matrix.build_cmd }} --yes --verbose
