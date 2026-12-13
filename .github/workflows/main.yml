@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
 
 env:
-  UV_PYTHON: "3.12"
+  UV_PYTHON: "3.14"
   PYTHONUTF8: "1"
-  FLET_CLI_NO_RICH_OUTPUT: "1"
+  FLET_CLI_LOG_FORMAT: github
 
 permissions:
   contents: read
@@ -69,13 +69,13 @@ jobs:
           # Web - GitHub Pages is served from a repository subpath.
           - name: web
             runner: ubuntu-latest
-            build_cmd: flet build web --base-url ${GITHUB_REPOSITORY#*/} --route-url-strategy hash
+            build_cmd: flet build web
             artifact_path: build/web
             needs_linux_deps: false
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup uv
         uses: astral-sh/setup-uv@v6
@@ -85,9 +85,16 @@ jobs:
         shell: bash
         run: |
           sudo apt update --allow-releaseinfo-change
-          LINUX_DEPS="$(uv run python -c 'from flet.utils.linux_deps import linux_dependencies; print(" ".join(linux_dependencies))')"
-          sudo apt-get install -y --no-install-recommends $LINUX_DEPS
+          LINUX_DEPS="$(uv run flet --version --json | jq -r '.linux_dependencies | join(" ")')"
+          if [ -n "$LINUX_DEPS" ]; then
+            sudo apt-get install -y --no-install-recommends $LINUX_DEPS
+          fi
           sudo apt-get clean
+
+      - name: Accept Android licenses
+        if: matrix.name == 'apk' || matrix.name == 'aab'
+        shell: bash
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Add Maven Central for Android Gradle plugins
         if: matrix.name == 'apk' || matrix.name == 'aab'
@@ -102,10 +109,21 @@ jobs:
 
       - name: Build app
         shell: bash
-        run: uv run ${{ matrix.build_cmd }} --yes --verbose
+        run: |
+          if [[ "${{ matrix.name }}" == "web" ]]; then
+            REPO_NAME="${GITHUB_REPOSITORY#*/}"
+            if [[ "$REPO_NAME" == *.github.io ]]; then
+              BASE_URL="/"
+            else
+              BASE_URL="/$REPO_NAME/"
+            fi
+            uv run ${{ matrix.build_cmd }} --base-url "$BASE_URL" --route-url-strategy hash --yes --verbose
+          else
+            uv run ${{ matrix.build_cmd }} --yes --verbose
+          fi
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v5.0.0
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}-build-artifact
           path: ${{ matrix.artifact_path }}
@@ -121,7 +139,7 @@ jobs:
 
   deploy:
     name: Deploy web app to GitHub Pages
-    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -147,7 +165,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Validate release tag against project version
         id: version
@@ -162,37 +180,37 @@ jobs:
           echo "value=$PROJECT_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Download Linux build
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v7
         with:
           name: linux-build-artifact
           path: release-files/linux
       - name: Download macOS build
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v7
         with:
           name: macos-build-artifact
           path: release-files/macos
       - name: Download Windows build
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v7
         with:
           name: windows-build-artifact
           path: release-files/windows
       - name: Download Android App Bundle
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v7
         with:
           name: aab-build-artifact
           path: release-files/aab
       - name: Download Android APK
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v7
         with:
           name: apk-build-artifact
           path: release-files/apk
       - name: Download iOS IPA
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v7
         with:
           name: ipa-build-artifact
           path: release-files/ipa
       - name: Download iOS Simulator build
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v7
         with:
           name: ios-simulator-build-artifact
           path: release-files/ios-simulator
