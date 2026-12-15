@@ -201,7 +201,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.value }}
         run: |
           mkdir -p release-assets
-          for platform in linux macos windows aab apk ipa ios-simulator; do
+          for platform in linux macos windows aab apk; do
             (cd "release-files/$platform" && zip -qr "../../release-assets/zaim-tech-exif-${VERSION}-${platform}.zip" .)
           done
 
