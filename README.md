@@ -1,69 +1,33 @@
 # Zaim Tech EXIF
 
-## Run the app
+Zaim Tech EXIF is a cross-platform app for viewing and editing image EXIF metadata. It runs locally, so you can inspect and update photo details without uploading images to an online service.
 
-### uv
+## Download
 
-Run as a desktop app:
+[Get the latest release](https://github.com/zaim-tech/Zaim-EXIF/releases/latest)
 
-```bash
-uv run flet run
-```
+Choose the download for your platform from the release assets. The release page also shows the available file types and version.
 
-Run as a web app:
+## What it can do
 
-```bash
-uv run flet run --web
-```
+- Preview a selected image.
+- Browse its EXIF tags, such as camera details, timestamps, and image settings.
+- Edit or remove metadata tags.
+- View GPS coordinates and open the location in Google Maps when location data is present.
+- Export the edited image with its updated metadata.
+- Choose a light or dark theme.
 
-For more details on running the app, refer to the [Getting Started Guide](https://flet.dev/docs/).
+## Benefits
 
-## Build the app
+- **Private:** Images are processed in the app rather than uploaded to a service.
+- **Convenient:** View and edit metadata in one place.
+- **Portable:** Builds are provided for supported desktop and mobile platforms.
+- **Open source:** The project is available on [GitHub](https://github.com/zaim-tech/Zaim-EXIF).
 
-### Android
+## About
 
-```bash
-flet build apk -v
-```
+Made by **Zaim Sheali**.
 
-For more details on building and signing `.apk` or `.aab`, refer to the [Android Packaging Guide](https://flet.dev/docs/publish/android/).
-
-### iOS
-
-```bash
-flet build ipa -v
-```
-
-For more details on building and signing `.ipa`, refer to the [iOS Packaging Guide](https://flet.dev/docs/publish/ios/).
-
-### macOS
-
-```bash
-flet build macos -v
-```
-
-For more details on building macOS package, refer to the [macOS Packaging Guide](https://flet.dev/docs/publish/macos/).
-
-### Linux
-
-```bash
-flet build linux -v
-```
-
-For more details on building Linux package, refer to the [Linux Packaging Guide](https://flet.dev/docs/publish/linux/).
-
-### Windows
-
-```bash
-flet build windows -v
-```
-
-For more details on building Windows package, refer to the [Windows Packaging Guide](https://flet.dev/docs/publish/windows/).
-
-### Web
-
-```bash
-flet build web -v
-```
-
-For more details on building Web app, refer to the [Web Packaging Guide](https://flet.dev/docs/publish/web/).
+- [GitHub](https://github.com/zaim-tech)
+- [Instagram](https://www.instagram.com/king_zaim001/)
+- [Website](https://zaim-tech-msa.pages.dev)
