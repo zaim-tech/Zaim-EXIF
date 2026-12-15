@@ -50,18 +50,7 @@ jobs:
             artifact_path: build/apk
             needs_linux_deps: false
 
-          # iOS
-          - name: ipa
-            runner: macos-26
-            build_cmd: flet build ipa
-            artifact_path: build/ipa
-            needs_linux_deps: false
-          - name: ios-simulator
-            runner: macos-26
-            build_cmd: flet build ios-simulator
-            artifact_path: build/ios-simulator
-            needs_linux_deps: false
-
+         
           # Web
           - name: web
             runner: ubuntu-latest
@@ -204,19 +193,7 @@ jobs:
         with:
           name: apk-build-artifact
           path: release-files/apk
-      - name: Download iOS IPA
-        if: steps.release-check.outputs.complete != 'true'
-        uses: actions/download-artifact@v7
-        with:
-          name: ipa-build-artifact
-          path: release-files/ipa
-      - name: Download iOS Simulator build
-        if: steps.release-check.outputs.complete != 'true'
-        uses: actions/download-artifact@v7
-        with:
-          name: ios-simulator-build-artifact
-          path: release-files/ios-simulator
-
+     
       - name: Package release builds
         if: steps.release-check.outputs.complete != 'true'
         shell: bash
