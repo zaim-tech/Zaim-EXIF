@@ -1,4 +1,3 @@
-"""A responsive, three-page EXIF metadata viewer and editor."""
 
 from __future__ import annotations
 
@@ -522,8 +521,11 @@ def main(page: ft.Page):
         page_content.content = make_page(state["active"])
         page.update()
 
-    page.add(shell)
     page.on_resize = resize
+    page.add(shell)
+    # Apply the responsive layout once at startup; on_resize only fires after
+    # the user changes the window size.
+    resize()
     navigate(0)
 
 
