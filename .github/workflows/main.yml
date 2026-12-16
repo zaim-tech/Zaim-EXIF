@@ -1,17 +1,14 @@
-name: Build Flet App
-
+name: Build Flet iOS App
 on:
   push:
   pull_request:
   workflow_dispatch:
 
 env:
-  UV_PYTHON: "3.14"
-  PYTHONUTF8: "1"
-  FLET_CLI_LOG_FORMAT: github
-
-permissions:
-  contents: read
+  UV_PYTHON: 3.12
+  PYTHONUTF8: 1
+  # https://flet.dev/docs/reference/environment-variables
+  FLET_CLI_NO_RICH_OUTPUT: 1
 
 jobs:
   build:
@@ -21,197 +18,31 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Desktop
-          - name: linux
-            runner: ubuntu-latest
-            build_cmd: flet build linux
-            artifact_path: build/linux
-            needs_linux_deps: true
-          - name: macos
+          - name: ipa
             runner: macos-26
-            build_cmd: flet build macos
-            artifact_path: build/macos
-            needs_linux_deps: false
-          - name: windows
-            runner: windows-latest
-            build_cmd: flet build windows
-            artifact_path: build/windows
-            needs_linux_deps: false
-
-          # Android
-          - name: aab
-            runner: ubuntu-latest
-            build_cmd: flet build aab
-            artifact_path: build/aab
-            needs_linux_deps: false
-          - name: apk
-            runner: ubuntu-latest
-            build_cmd: flet build apk
-            artifact_path: build/apk
-            needs_linux_deps: false
-
-         
-          # Web
-          - name: web
-            runner: ubuntu-latest
-            build_cmd: flet build web
-            artifact_path: build/web
-            needs_linux_deps: false
+            build_cmd: "flet build ipa"
+            artifact_path: build/ipa
+          - name: ios-simulator
+            runner: macos-26
+            build_cmd: "flet build ios-simulator"
+            artifact_path: build/ios-simulator
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Setup uv
         uses: astral-sh/setup-uv@v6
 
-      - name: Install Linux dependencies
-        if: matrix.needs_linux_deps
-        shell: bash
-        run: |
-          sudo apt update --allow-releaseinfo-change
-          LINUX_DEPS="$(uv run flet --version --json | jq -r '.linux_dependencies | join(" ")')"
-          sudo apt-get install -y --no-install-recommends $LINUX_DEPS
-          sudo apt-get clean
-
       - name: Build app
         shell: bash
         run: |
-          if [[ "${{ matrix.name }}" == "web" ]]; then
-            REPO_NAME="${GITHUB_REPOSITORY#*/}"
-            if [[ "$REPO_NAME" == *.github.io ]]; then
-              BASE_URL="/"
-            else
-              BASE_URL="/$REPO_NAME/"
-            fi
-            uv run ${{ matrix.build_cmd }} --base-url "$BASE_URL" --route-url-strategy hash --yes --verbose
-          else
-            uv run ${{ matrix.build_cmd }} --yes --verbose
-          fi
+          uv run ${{ matrix.build_cmd }} --yes --verbose
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v7
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v5.0.0
         with:
           name: ${{ matrix.name }}-build-artifact
           path: ${{ matrix.artifact_path }}
           if-no-files-found: error
           overwrite: false
-
-      - name: Upload GitHub Pages artifact
-        if: matrix.name == 'web'
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: build/web
-
-  deploy-pages:
-    name: Deploy web app to GitHub Pages
-    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-  release:
-    name: Create versioned release
-    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Read project version
-        id: version
-        shell: bash
-        run: |
-          PROJECT_VERSION="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
-          echo "value=$PROJECT_VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Check whether this version is already complete
-        id: release-check
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.value }}
-        run: |
-          TAG="v$VERSION"
-          ASSET_LIST="$RUNNER_TEMP/release-assets.txt"
-          COMPLETE=true
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > "$ASSET_LIST" 2>/dev/null; then
-            for platform in linux macos windows aab apk ipa ios-simulator; do
-              ASSET="zaim-tech-exif-${VERSION}-${platform}.zip"
-              if ! grep -Fxq "$ASSET" "$ASSET_LIST"; then
-                COMPLETE=false
-              fi
-            done
-          else
-            COMPLETE=false
-          fi
-          echo "complete=$COMPLETE" >> "$GITHUB_OUTPUT"
-
-      # Web is deployed to Pages and intentionally excluded from release assets.
-      - name: Download Linux build
-        if: steps.release-check.outputs.complete != 'true'
-        uses: actions/download-artifact@v7
-        with:
-          name: linux-build-artifact
-          path: release-files/linux
-      - name: Download macOS build
-        if: steps.release-check.outputs.complete != 'true'
-        uses: actions/download-artifact@v7
-        with:
-          name: macos-build-artifact
-          path: release-files/macos
-      - name: Download Windows build
-        if: steps.release-check.outputs.complete != 'true'
-        uses: actions/download-artifact@v7
-        with:
-          name: windows-build-artifact
-          path: release-files/windows
-      - name: Download Android App Bundle
-        if: steps.release-check.outputs.complete != 'true'
-        uses: actions/download-artifact@v7
-        with:
-          name: aab-build-artifact
-          path: release-files/aab
-      - name: Download Android APK
-        if: steps.release-check.outputs.complete != 'true'
-        uses: actions/download-artifact@v7
-        with:
-          name: apk-build-artifact
-          path: release-files/apk
-     
-      - name: Package release builds
-        if: steps.release-check.outputs.complete != 'true'
-        shell: bash
-        env:
-          VERSION: ${{ steps.version.outputs.value }}
-        run: |
-          mkdir -p release-assets
-          for platform in linux macos windows aab apk; do
-            (cd "release-files/$platform" && zip -qr "../../release-assets/zaim-tech-exif-${VERSION}-${platform}.zip" .)
-          done
-
-      - name: Publish GitHub release
-        if: steps.release-check.outputs.complete != 'true'
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: v${{ steps.version.outputs.value }}
-          target_commitish: ${{ github.sha }}
-          name: Zaim Tech EXIF v${{ steps.version.outputs.value }}
-          generate_release_notes: true
-          overwrite_files: true
-          files: release-assets/*.zip
