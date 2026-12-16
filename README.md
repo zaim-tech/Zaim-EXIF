@@ -17,7 +17,7 @@ Choose the download for your platform from the release assets. The release page 
 - Export the edited image with its updated metadata.
 - Choose a light or dark theme.
 
-- 
+  
 # ZAIM-EXIF Terminal (termux)
 
 A small interactive terminal tool for viewing and editing EXIF metadata in JPEG images. It can display tags, add or edit tags, delete tags, show GPS coordinates, and export an edited copy.
